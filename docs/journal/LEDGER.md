@@ -62,3 +62,14 @@ Continuation of the 00:13 entry above.
   - evidence: one-stage pipeline, ns per item, before → after. 1 worker: 8-byte item 214 → 65, 56-byte 228 → 50, 64-byte (boxed) 222 → 130, 256-byte (boxed) 246 → 80, `Vec<u64>` of 16 241 → 98. 4 workers: 137 → 48, 147 → 67, 176 → 117, 206 → 114, 235 → 59.
   - evidence: items with real work, alternating runs, ns per item, before → after. ~0.7 µs of work: 1 worker 789–792 → 665–709, 4 workers 319–333 → 224–227. ~7 µs: 7196–7413 → 7162–7409 and 1992–2036 → 1922–1929. ~62 µs: 62019–63623 → 61870–63001 and 17818–18475 → 17686–17840. A first single-order run that showed 20-µs items 4% slower did not reproduce.
   - not measured: memory held by a backlog. A queued item now takes a 64-byte slot where it took a 16-byte slot plus its own heap allocation, so a deep backlog of very small items should take roughly twice the memory.
+
+### 01:31 · Cheaper sender clones
+`session 1ca0ea98` · `epoch-ticks` @ `6961a79` · [transcript](transcripts/2026-11-27--1ca0ea98.jsonl)
+
+Continuation of the 00:53 entry above.
+
+- **test** — An `Arc<PiperSender>` already avoids the clone cost: `Arc::clone`, send one, drop takes 34 ns (35 before this session's changes). Its price is one shared counter: four threads sending through one `Arc` took about 167 ns per send against about 101 ns with a clone each.
+- **decision** — User: "yes, make clone cheap with the lazy counter, if you think that's an appropriate solution." A purely lazy cell would only help clones that never send, so the cells are also shared per thread: a link endpoint picks its counter cells on first count or first clone, and a clone first used on the thread that owns its original's cells shares them; on another thread it gets its own (`LinkCounters`, `EndpointCells`, `thread_key` in `src/lib.rs`).
+- **test** — Clone is cheaper but not back to the original cost.
+  - evidence: `sender.clone()` + drop 53 → 28 ns (10 before the session); clone, send one, drop 89 → 64 ns (35 before). Four threads with a clone each: 102–118 ns per send (101 before this change). `channel_bench` piper rows 42/44/51/58 ns, unchanged within noise. `cargo test` passes on crossbeam, feeder and kanal, with a new unit test for the sharing rules.
+  - not done: the remaining gap is two extra reference-count updates per clone and a one-time cell selection per clone on first send; removing them needs unsafe code or a restructure and was not attempted.
