@@ -152,3 +152,16 @@ Continuation of the 05:25 entry above. Nothing committed.
   - evidence: 0 failures in 10 runs of 40 rounds on each of crossbeam, kanal and feeder; full suite twice per backend: 126, 126 and 131 tests pass.
   - not closed: if shutdown is requested in the instant between the supervisor's check and its forward, and the target leaves within that instant, the forward can still fail or the state be lost. Not observed.
 - **test** — Delivered build, one run each: `one_heavy` 115.6k, `two_heavy` 50.1k, `moving` 86.9k, `blocking` 129.4k, `paced` 99th percentile 0.30 ms at 54 worker-seconds; `channel_bench` piper rows 39.3, 41.5, 49.8, 49.9 ns per item.
+
+### 02:47 · Requirements for budgets, keyed routing and several machines
+`session 66f6d658` (UAV session) · `epoch-ticks` @ `adaabae` · nothing committed
+
+- **change** — Added `docs/requirements-budgets-keys-machines.md`, the requirements Fable designs against:
+  - budgets MEM-1–10;
+  - keyed routing KEY-1–5;
+  - several machines DIST-1–7;
+  - durability DUR-1;
+  - telemetry OBS-1–4;
+  - an acceptance benchmark (`examples/budget_bench.rs`, not written yet).
+  The driving workload is OmniFrusta's colourization. The Site 1 run held ~50 MB per photo, ran one tile at a time, and used 1.5 cores of 32 with 51 GB free.
+- **claim** (code read) — `with_reusable_output` allocates when its recycle queue is empty (`src/lib.rs` 1789–1797), so it is not a memory bound. Bounded links and flow scaling exist on `epoch-ticks` only, not on `master` or OmniFrusta's pinned `ae1ffb4`.
