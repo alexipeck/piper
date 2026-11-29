@@ -21,7 +21,7 @@ Three capabilities are needed:
 | Workload | Shape | What dominates |
 |---|---|---|
 | Colourization, colour pass (OmniFrusta) | For each batch of points: stream the batch's photos (decode → sample → candidates), then reduce per point | Frame memory (25.4 MB per decoded 2944×2880 RGB8 frame); candidate buffers (~16 B × ~38 per point); decode CPU; medoid reduce CPU |
-| Colourization, visibility prepass | For each photo: gather the points in reach, project, build per-pixel depth layers, emit visibility per point | Projection CPU (≈45 G projections for Site 1); per-photo working set (~10 M rows) |
+| Colourization, visibility per batch | For each (batch, camera): gather the batch's points and the occluders in reach, project, build per-pixel depth layers, keep the visible pairs as a bit set in memory (nothing written to disk) | Projection CPU (≈100–150 G projections for Site 1); per-worker working set (~10 M rows) |
 | Forest-sim tick (forestsim) | Fixed graph per tick, epochs, bit-identical results | Latency per tick; determinism (epoch mode already serves this) |
 | Drone compute nodes | Several ARM boards (8–16 GB, ≥2.5 GbE), sensor streams in, shared state | Per-board memory; network bandwidth; a board dropping out |
 
