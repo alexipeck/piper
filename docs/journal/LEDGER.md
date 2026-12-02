@@ -223,3 +223,15 @@ Continuation of the 05:09 and 05:40 entries above.
 - **rebuttal** — I ended the report with the open questions as prose. User: "I think you need to start a questions round for your open questions". I then asked them one by one.
 - **decision** — Design questions 6 (one link engine or two for cross-host links), 7 / DUR-1 (where the durable unit ledger lives) and 8 (budgets as built or a lighter profile on 8 GB boards): the user chose "Decide later" for all three. They stay open. My recommendations (separate path; a layer above Piper; measure on a board first) are not adopted.
 - **decision** — The user chose "Commit and push": the work of the three entries goes on `epoch-ticks` as one commit and is pushed to `origin`.
+
+## 2026-12-01
+
+### 22:48 · Macro tests leaked their fixture crates into the temp dir
+`session 2d60f7b4` · `fix/macro-test-tempdirs` @ `ee3cb58` · [transcript](transcripts/2026-12-01--2d60f7b4.jsonl)
+
+Started from another session that found 220 leaked `piper_macro_test_<pid>_<case>_<n>` dirs (about 10 GB) in the macOS temp dir on 2026-11-29.
+
+- **note** — Cause: `fixture_dir()` in `tests/macro.rs` created a fixture crate under `std::env::temp_dir()` for each of the four macro tests and nothing ever removed it. Each holds its own `cargo check --release` target dir, measured at 47 MB, all of it in `target/`.
+- **decision** — `fixture_dir()` now returns a `FixtureDir` guard that removes the dir on drop, including when the test panics. `PIPER_KEEP_TEST_DIRS=1` keeps them for debugging. A hand-written guard, not `tempfile`, so no new dev-dependency. Not covered: a test process that is killed (Ctrl-C during the slow `cargo check`) still leaves its dir.
+- **note** — Not changed: a shared `CARGO_TARGET_DIR` for the fixtures would cut the 47 MB and the build time, but the four tests would queue on cargo's build lock. The telemetry CSV tests in `tests/runtime.rs` and `tests/budgets.rs` remove their files on success and leak only on panic; the files are small.
+- **test** — `cargo test --test macro`: 4 passed, no `piper*` entries left in `$TMPDIR`. With a forced panic after the `cargo check`, the dir was removed. With `PIPER_KEEP_TEST_DIRS=1` it was kept (then deleted by hand). Full default suite: all passed, 0 `piper*` entries in `$TMPDIR` before and after. No stale dirs were present to delete.
