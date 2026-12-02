@@ -235,3 +235,11 @@ Started from another session that found 220 leaked `piper_macro_test_<pid>_<case
 - **decision** — `fixture_dir()` now returns a `FixtureDir` guard that removes the dir on drop, including when the test panics. `PIPER_KEEP_TEST_DIRS=1` keeps them for debugging. A hand-written guard, not `tempfile`, so no new dev-dependency. Not covered: a test process that is killed (Ctrl-C during the slow `cargo check`) still leaves its dir.
 - **note** — Not changed: a shared `CARGO_TARGET_DIR` for the fixtures would cut the 47 MB and the build time, but the four tests would queue on cargo's build lock. The telemetry CSV tests in `tests/runtime.rs` and `tests/budgets.rs` remove their files on success and leak only on panic; the files are small.
 - **test** — `cargo test --test macro`: 4 passed, no `piper*` entries left in `$TMPDIR`. With a forced panic after the `cargo check`, the dir was removed. With `PIPER_KEEP_TEST_DIRS=1` it was kept (then deleted by hand). Full default suite: all passed, 0 `piper*` entries in `$TMPDIR` before and after. No stale dirs were present to delete.
+
+## 2026-12-02
+
+### 03:31 · Status check of the budgets and keyed routing work; fix branch pushed
+`session 304372fe` · `fix/macro-test-tempdirs` @ `9522ca9` · [transcript](transcripts/2026-12-02--304372fe.jsonl)
+
+- **note** — Status as read from this ledger and git: the "now" items (MEM-1 to MEM-8, KEY-1 to KEY-3, OBS-1 to OBS-4, `budget_bench`) are in `ee3cb58` on `epoch-ticks`, pushed. Not built: MEM-7b, MEM-9, MEM-10, KEY-4, KEY-5, DIST, DUR. `master` is still `ae1ffb4` and has none of it; `epoch-ticks` has not been merged.
+- **decision** — User: "Yes, push it". The uncommitted MEM-7b section of the requirements went in as `9522ca9` on `fix/macro-test-tempdirs`, and the branch (with the macro test cleanup `ed8c134`) was pushed to `origin`. No pull request opened, nothing merged.
