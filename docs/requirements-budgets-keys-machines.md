@@ -90,6 +90,19 @@ Priority: **now**. MEM-1 to MEM-8 are needed before the colourization colour pas
 - Hits, misses, evictions and bytes are reported.
 - Accepted when a frame cache at 70% of the budget gives up space to a burst of candidate buffers, and when the hit rate is reported correctly.
 
+**MEM-7b — Plan-driven cache** (later; OmniFrusta built its own for now).
+
+The workload knows its future accesses. In colourization these are the per-batch camera lists. An LRU cache wastes that knowledge: on Site 1 it hit 37% where next-use eviction hits 78%. OmniFrusta measured this with its own frame cache, `framecache.rs`, which cut decodes from 20,619 to 11,585 and the run from 2,472 s to 1,731 s.
+
+To host such a cache natively, Piper would need:
+
+- **Next-use eviction** from a schedule the application supplies (key → future uses), with the use list updatable as work completes, and a way to strike off a key's planned use.
+- **Refusable inserts:** an insert the cache may refuse when the entry would be evicted before its next use, rather than evicting something more useful.
+- **Split claim, make and made**, so one producer job (decoding a GOP) can fill several keys, and other requesters wait for an entry that is being made rather than making it twice.
+- **Charges that travel with an entry** that leaves at its last use while a consumer still holds it.
+- **Never-waiting inserts for prefetch:** an insert that gives up rather than waits on the budget, so decoding ahead cannot block demand work.
+- **Lower-priority jobs inside a node,** so prefetch work yields to demand work.
+
 **MEM-8 — Progress guarantee.**
 - The graph refuses to start if any node cannot hold at least one item's worth of every budget it needs.
 - At run time, if every worker of every node is blocked on budgets or links for longer than a set time (default 10 s), the pipeline reports a budget deadlock. The report names the budgets, the holders and the waiters. It does not hang.
